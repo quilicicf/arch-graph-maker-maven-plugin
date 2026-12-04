@@ -16,11 +16,16 @@ import quilicicf.domain.data.Node;
 import javax.inject.Inject;
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 import static java.nio.file.Files.exists;
 import static java.util.function.Function.identity;
@@ -94,7 +99,7 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 
 		getLog().debug("Start analysis of project %s".formatted(this.project.getArtifactId()));
 
-		final Map<String, List<MavenProject>> profileChildren = findProfileChildren();
+		final Map<String, List<MavenProject>> profileChildren = groupByProfiles(findProfileChildren());
 		final Graph graph = buildGraph(project, projects, profileChildren);
 		final String mermaid = toMermaid(graph, shouldColorLinks);
 
@@ -117,6 +122,24 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 				Profile::getId,
 				this::findProfileChildren
 			));
+	}
+
+	/**
+	 * A module declared in several profiles must be displayed only once.
+	 * Groups the modules by the exact set of profiles that declare them.
+	 * The key of each group is the comma-separated list of these profiles' ids (sorted).
+	 */
+	private Map<String, List<MavenProject>> groupByProfiles (final Map<String, List<MavenProject>> childrenByProfile) {
+		final Map<MavenProject, Set<String>> profilesByModule = new LinkedHashMap<>();
+		new TreeMap<>(childrenByProfile).forEach((profileId, children) ->
+			children.forEach((child) -> profilesByModule.computeIfAbsent(child, (key) -> new TreeSet<>()).add(profileId))
+		);
+
+		final Map<String, List<MavenProject>> modulesByProfiles = new TreeMap<>();
+		profilesByModule.forEach((child, profileIds) ->
+			modulesByProfiles.computeIfAbsent(String.join(", ", profileIds), (key) -> new ArrayList<>()).add(child)
+		);
+		return modulesByProfiles;
 	}
 
 	private List<MavenProject> findProfileChildren (final Profile profile) {

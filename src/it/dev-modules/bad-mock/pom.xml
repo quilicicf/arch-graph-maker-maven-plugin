@@ -12,6 +12,10 @@
 	<artifactId>bad-mock</artifactId>
 	<description>A bad mock with dependencies only in this module, so it breaks maven resolution by default...</description>
 
+	<properties>
+		<spring-boot-starter-version>4.1.2</spring-boot-starter-version>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>${project.groupId}</groupId>
@@ -22,7 +26,7 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter</artifactId>
-			<version>4.1.2</version>
+			<version>${spring-boot-starter-version}</version>
 		</dependency>
 	</dependencies>
 </project>
