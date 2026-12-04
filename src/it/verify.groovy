@@ -10,21 +10,20 @@ flowchart BT
   module-1("`**module-1**
   What module 1 does functionally
   Can be a multi-line string`")
+  mock("`**mock**
+  A mock to run the service locally`")
   bad-mock("`**bad-mock**
   A bad mock with dependencies only in this module, so it breaks maven resolution by default...`")
-  mock("`**mock**
-  A mock to run the service locally`")
   other-bad-mock("`**other-bad-mock**
   An other bad mock with dependencies only in this module, so it breaks maven resolution by default...`")
-  mock("`**mock**
-  A mock to run the service locally`")
+  subgraph "`**Profile dev, dev-completly-optional**`"
+    mock
+  end
   subgraph "`**Profile dev**`"
     bad-mock
-    mock
   end
   subgraph "`**Profile dev-completly-optional**`"
     other-bad-mock
-    mock
   end
   module-4 --> module-3
   module-4 --> module-2
@@ -32,13 +31,12 @@ flowchart BT
   module-3 --> module-2
   module-3 --> module-1
   module-2 --> module-1
+  mock --> module-1
   bad-mock --> module-1
-  mock --> module-1
   other-bad-mock --> module-1
-  mock --> module-1
   linkStyle 0,7 stroke: #f27f96, stroke-width: 3px
   linkStyle 1,8 stroke: #dc89ba, stroke-width: 3px
-  linkStyle 2,9 stroke: #ad8ab4, stroke-width: 3px
+  linkStyle 2 stroke: #ad8ab4, stroke-width: 3px
   linkStyle 3 stroke: #6e86b7, stroke-width: 3px
   linkStyle 4 stroke: #4dbaec, stroke-width: 3px
   linkStyle 5 stroke: #53c1be, stroke-width: 3px
