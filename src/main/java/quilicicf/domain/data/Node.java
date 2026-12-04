@@ -10,5 +10,5 @@ import java.util.Set;
 public class Node {
 	final String id; // Also used as title
 	final String description;
-	final Set<String> linkedModules;
+	final Set<Link> links;
 }

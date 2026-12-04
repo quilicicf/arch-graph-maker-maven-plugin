@@ -35,10 +35,10 @@ flowchart BT
   module-4 --> module-1
   module-4 --> module-2
   module-4 --> module-3
-  bad-mock --> module-1
   mock --> module-1
   bom-mock --> module-1
-  other-bad-mock --> module-1
+  bad-mock -.->|"dev"| module-1
+  other-bad-mock -.->|"dev, dev-completly-optional"| module-1
   linkStyle 0,7 stroke: #f27f96, stroke-width: 3px
   linkStyle 1,8 stroke: #dc89ba, stroke-width: 3px
   linkStyle 2,9 stroke: #ad8ab4, stroke-width: 3px

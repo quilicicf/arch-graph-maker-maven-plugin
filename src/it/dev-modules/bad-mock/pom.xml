@@ -17,11 +17,6 @@
 	</properties>
 
 	<dependencies>
-		<dependency>
-			<groupId>${project.groupId}</groupId>
-			<artifactId>module-1</artifactId>
-			<version>${project.version}</version>
-		</dependency>
 		<!-- external dependencies that are only in optional module and not in mandatory modules. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -29,4 +24,17 @@
 			<version>${spring-boot-starter-version}</version>
 		</dependency>
 	</dependencies>
+
+	<profiles>
+		<profile>
+			<id>dev</id>
+			<dependencies>
+				<dependency>
+					<groupId>${project.groupId}</groupId>
+					<artifactId>module-1</artifactId>
+					<version>${project.version}</version>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
 </project>

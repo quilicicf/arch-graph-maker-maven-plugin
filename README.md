@@ -7,6 +7,7 @@ A Maven plugin to generate a Mermaid architecture graph from your pom and write 
 ## How it works
 
 It reads the pom where it's added as a plugin and generates a graph of all its modules (even those defined only in profiles) with links marking the dependencies between modules.
+Dependencies that are only declared in a module's profiles are always displayed, whether these profiles are active or not: the link is dashed and labelled with the profiles that declare it.
 
 It uses the `artifactId` & `description` fields of module poms to document what each module is about.
 
@@ -118,7 +119,7 @@ flowchart BT
   mock --> module-4
   mock --> module-3
   mock --> module-2
-  mock --> module-1
+  mock -.->|"dev"| module-1
   linkStyle 0,7 stroke: #f27f96, stroke-width: 3px
   linkStyle 1,8 stroke: #dc89ba, stroke-width: 3px
   linkStyle 2,9 stroke: #ad8ab4, stroke-width: 3px

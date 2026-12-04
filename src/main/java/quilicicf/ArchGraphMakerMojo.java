@@ -12,6 +12,7 @@ import org.apache.maven.project.*;
 import org.eclipse.aether.RepositorySystemSession;
 import quilicicf.domain.data.DocType;
 import quilicicf.domain.data.Graph;
+import quilicicf.domain.data.Link;
 import quilicicf.domain.data.Node;
 
 import javax.inject.Inject;
@@ -19,6 +20,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.Map.Entry;
+import java.util.stream.Stream;
 
 import static java.nio.file.Files.exists;
 import static java.util.function.Function.identity;
@@ -178,6 +180,7 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 	) {
 
 		final Model model = parent.getModel();
+		final Set<String> knownModuleIds = gatherKnownModuleIds(standardProjects, profileChildren);
 		final List<MavenProject> standardProjectsWithoutRoot = standardProjects.stream()
 			.filter(not(parent::equals))
 			.toList();
@@ -186,13 +189,14 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 			.setId(model.getArtifactId())
 			.setIsSubgraph(false)
 			.setNodes(buildNodes(
-				standardProjectsWithoutDefaultProfiles
+				standardProjectsWithoutDefaultProfiles,
+				knownModuleIds
 			))
 			.setSubGraphs(
 				profileChildren
 					.entrySet()
 					.stream()
-					.map(this::buildSubGraph)
+					.map((entry) -> buildSubGraph(entry, knownModuleIds))
 					.collect(toMap(
 						Graph::getId,
 						identity()
@@ -214,38 +218,91 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 		return !fullListOfProfileChildren.contains(mavenProject);
 	}
 
-	private Graph buildSubGraph (final Entry<String, List<MavenProject>> entry) {
+	private Set<String> gatherKnownModuleIds (final List<MavenProject> standardProjects, final Map<String, List<MavenProject>> profileChildren) {
+		return Stream.concat(
+				standardProjects.stream(),
+				profileChildren.values().stream().flatMap(Collection::stream)
+			)
+			.map(MavenProject::getArtifactId)
+			.collect(toSet());
+	}
+
+	private Graph buildSubGraph (final Entry<String, List<MavenProject>> entry, final Set<String> knownModuleIds) {
 		return Graph.builder()
 			.setId(entry.getKey())
 			.setIsSubgraph(true)
-			.setNodes(buildNodes(entry.getValue()))
+			.setNodes(buildNodes(entry.getValue(), knownModuleIds))
 			.build();
 	}
 
-	private Map<String, Node> buildNodes (final List<MavenProject> children) {
+	private Map<String, Node> buildNodes (final List<MavenProject> children, final Set<String> knownModuleIds) {
 		return children
 			.stream()
-			.map(this::buildNode)
+			.map((child) -> buildNode(child, knownModuleIds))
 			.collect(toMap(
 				Node::getId,
 				identity()
 			));
 	}
 
-	private Node buildNode (final MavenProject project) {
+	private Node buildNode (final MavenProject project, final Set<String> knownModuleIds) {
 		final Model model = project.getModel();
 		return Node.builder()
 			.setId(model.getArtifactId())
 			.setDescription(coalesce(model.getDescription(), ""))
-			.setLinkedModules(
-				model
-					.getDependencies()
-					.stream()
-					.filter((dependency) -> Objects.equals(dependency.getGroupId(), model.getGroupId()))
-					.map(Dependency::getArtifactId)
-					.collect(toSet())
-			)
+			.setLinks(buildLinks(project, knownModuleIds))
 			.build();
+	}
+
+	/**
+	 * Links are the same whatever the active profiles are:
+	 * <ul>
+	 *   <li>Dependencies declared outside of profiles are solid links.</li>
+	 *   <li>Dependencies declared only in profiles are dashed links, labelled with these profiles.</li>
+	 * </ul>
+	 * The effective model merges the dependencies of active profiles, so it cannot tell where a dependency comes from.
+	 * The original model is used to find out. Inactive profiles are not interpolated,
+	 * so their dependencies' groupId may be a raw placeholder (e.g. <code>${project.groupId}</code>).
+	 * <p>
+	 * Limit: a dependency inherited from a parent POM and redeclared in a profile of the module is displayed dashed.
+	 */
+	private Set<Link> buildLinks (final MavenProject project, final Set<String> knownModuleIds) {
+		final Model model = project.getModel();
+		final Model originalModel = project.getOriginalModel();
+
+		final Set<String> declaredOutsideProfiles = originalModel.getDependencies()
+			.stream()
+			.map(Dependency::getArtifactId)
+			.collect(toSet());
+
+		final Map<String, SortedSet<String>> profilesByTarget = new HashMap<>();
+		originalModel.getProfiles().forEach((profile) ->
+			profile.getDependencies()
+				.stream()
+				.filter((dependency) -> isInternalProfileDependency(dependency, model, knownModuleIds))
+				.map(Dependency::getArtifactId)
+				.forEach((target) -> profilesByTarget.computeIfAbsent(target, (key) -> new TreeSet<>()).add(profile.getId()))
+		);
+
+		final Stream<Link> solidLinks = model
+			.getDependencies()
+			.stream()
+			.filter((dependency) -> Objects.equals(dependency.getGroupId(), model.getGroupId()))
+			.map(Dependency::getArtifactId)
+			.filter((target) -> declaredOutsideProfiles.contains(target) || !profilesByTarget.containsKey(target))
+			.map((target) -> new Link(target, new TreeSet<>()));
+		final Stream<Link> dashedLinks = profilesByTarget
+			.entrySet()
+			.stream()
+			.filter((entry) -> !declaredOutsideProfiles.contains(entry.getKey()))
+			.map((entry) -> new Link(entry.getKey(), entry.getValue()));
+		return Stream.concat(solidLinks, dashedLinks).collect(toSet());
+	}
+
+	private boolean isInternalProfileDependency (final Dependency dependency, final Model model, final Set<String> knownModuleIds) {
+		final String groupId = dependency.getGroupId();
+		return knownModuleIds.contains(dependency.getArtifactId())
+			&& (groupId.startsWith("${") || Objects.equals(groupId, model.getGroupId()));
 	}
 
 	public static <T> T coalesce (final T a, final T b) {
