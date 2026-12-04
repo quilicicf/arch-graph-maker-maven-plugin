@@ -43,6 +43,7 @@
 			<modules>
 				<module>dev-modules/mock</module>
 				<module>dev-modules/other-bad-mock</module>
+				<module>dev-modules/bom-mock</module>
 			</modules>
 		</profile>
 	</profiles>

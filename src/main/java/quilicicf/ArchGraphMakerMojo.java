@@ -1,5 +1,6 @@
 package quilicicf;
 
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Profile;
@@ -16,16 +17,8 @@ import quilicicf.domain.data.Node;
 import javax.inject.Inject;
 import java.io.File;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.Map.Entry;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
 
 import static java.nio.file.Files.exists;
 import static java.util.function.Function.identity;
@@ -46,6 +39,9 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 	@Parameter(defaultValue = "${repositorySystemSession}", readonly = true)
 	private RepositorySystemSession session;
 
+	@Parameter(defaultValue = "${session}", required = true, readonly = true)
+	private MavenSession mavenSession;
+
 	@Parameter(defaultValue = "${project}", required = true, readonly = true)
 	MavenProject project;
 
@@ -55,9 +51,6 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 	 */
 	@Parameter(defaultValue = "${reactorProjects}", required = true, readonly = true)
 	private List<MavenProject> projects;
-
-	@Parameter(defaultValue = "${project.modules}", required = true, readonly = true)
-	List<String> modules;
 
 	@Parameter(defaultValue = "${project.basedir}", required = true, readonly = true)
 	File baseDir;
@@ -164,19 +157,26 @@ public class ArchGraphMakerMojo extends AbstractMojo {
 			.resolve("pom.xml");
 		try {
 			getLog().debug("Start building project information for module %s".formatted(module));
-			final DefaultProjectBuildingRequest request = new DefaultProjectBuildingRequest().setRepositorySession(session);
+			final ProjectBuildingRequest request = new DefaultProjectBuildingRequest(mavenSession.getProjectBuildingRequest())
+				.setRepositorySession(session)
+				.setResolveDependencies(false)
+				.setProcessPlugins(false);
 			return projectBuilder
 				.build(projectPomPath.toFile(), request)
 				.getProject();
 		} catch (final ProjectBuildingException e) {
-			getLog().warn("Impossible to resolve module %s from parent pom".formatted(module));
+			getLog().warn("Impossible to resolve module %s from parent pom (use -X to see why)".formatted(module));
+			getLog().debug("Problems while resolving module %s: %s".formatted(module, e.getMessage()));
 			return null;
 		}
 	}
 
-	private Graph buildGraph (final MavenProject parent,
-														final List<MavenProject> standardProjects,
-														final Map<String, List<MavenProject>> profileChildren) {
+	private Graph buildGraph (
+		final MavenProject parent,
+		final List<MavenProject> standardProjects,
+		final Map<String, List<MavenProject>> profileChildren
+	) {
+
 		final Model model = parent.getModel();
 		final List<MavenProject> standardProjectsWithoutRoot = standardProjects.stream()
 			.filter(not(parent::equals))

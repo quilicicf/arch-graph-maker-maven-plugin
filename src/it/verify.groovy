@@ -16,6 +16,8 @@ flowchart BT
   A bad mock with dependencies only in this module, so it breaks maven resolution by default...`")
   other-bad-mock("`**other-bad-mock**
   An other bad mock with dependencies only in this module, so it breaks maven resolution by default...`")
+  bom-mock("`**bom-mock**
+  A mock whose dependency versions come from an imported BOM, only in this module. Resolving it requires the build's system properties (JDK profile activation in the BOM's parents).`")
   subgraph "`**Profile dev, dev-completly-optional**`"
     mock
   end
@@ -24,6 +26,7 @@ flowchart BT
   end
   subgraph "`**Profile dev-completly-optional**`"
     other-bad-mock
+    bom-mock
   end
   module-4 --> module-3
   module-4 --> module-2
@@ -34,9 +37,10 @@ flowchart BT
   mock --> module-1
   bad-mock --> module-1
   other-bad-mock --> module-1
+  bom-mock --> module-1
   linkStyle 0,7 stroke: #f27f96, stroke-width: 3px
   linkStyle 1,8 stroke: #dc89ba, stroke-width: 3px
-  linkStyle 2 stroke: #ad8ab4, stroke-width: 3px
+  linkStyle 2,9 stroke: #ad8ab4, stroke-width: 3px
   linkStyle 3 stroke: #6e86b7, stroke-width: 3px
   linkStyle 4 stroke: #4dbaec, stroke-width: 3px
   linkStyle 5 stroke: #53c1be, stroke-width: 3px
