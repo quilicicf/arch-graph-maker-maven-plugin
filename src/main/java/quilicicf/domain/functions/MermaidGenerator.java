@@ -3,6 +3,7 @@ package quilicicf.domain.functions;
 import quilicicf.domain.data.Graph;
 import quilicicf.domain.data.Node;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -15,6 +16,9 @@ import static java.util.stream.Collectors.joining;
 
 public final class MermaidGenerator {
 	private MermaidGenerator () {}
+
+	private static final Comparator<Node> NODE_ORDER = Comparator.comparing(Node::getId);
+	private static final Comparator<Graph> GRAPH_ORDER = Comparator.comparing(Graph::getId);
 
 	private static final List<String> LINK_COLORS = List.of(
 		"#f27f96",
@@ -37,9 +41,7 @@ public final class MermaidGenerator {
 		return Stream.of(
 				Stream.of("flowchart BT"),
 				allNodes.stream().map(MermaidGenerator::generateNode),
-				graph.getSubGraphs()
-					.values()
-					.stream()
+				sortedSubGraphs(graph)
 					.flatMap(MermaidGenerator::generateSubGraph),
 				allLinks.stream(),
 				colorization
@@ -50,12 +52,17 @@ public final class MermaidGenerator {
 
 	private static List<Node> gatherAllNodes (final Graph graph) {
 		return Stream.of(
-			graph.getNodes().values().stream(),
-			graph.getSubGraphs()
-				.values()
-				.stream()
-				.flatMap((subGraph) -> subGraph.getNodes().values().stream())
+			sortedNodes(graph),
+			sortedSubGraphs(graph).flatMap(MermaidGenerator::sortedNodes)
 		).flatMap(identity()).toList();
+	}
+
+	private static Stream<Node> sortedNodes (final Graph graph) {
+		return graph.getNodes().values().stream().sorted(NODE_ORDER);
+	}
+
+	private static Stream<Graph> sortedSubGraphs (final Graph graph) {
+		return graph.getSubGraphs().values().stream().sorted(GRAPH_ORDER);
 	}
 
 	private static String generateNode (final Node node) {
@@ -80,9 +87,7 @@ public final class MermaidGenerator {
 	private static Stream<String> generateSubGraph (final Graph subGraph) {
 		return Stream.of(
 			Stream.of(format("  subgraph \"`**Profile %s**`\"", subGraph.getId())),
-			subGraph.getNodes()
-				.values()
-				.stream()
+			sortedNodes(subGraph)
 				.map((node) -> format("    %s", node.getId())),
 			Stream.of("  end")
 		).flatMap(identity());
@@ -91,6 +96,7 @@ public final class MermaidGenerator {
 	private static Stream<String> generateLinks (final Node node) {
 		return node.getLinkedModules()
 			.stream()
+			.sorted()
 			.map((linkedModule) -> format("  %s --> %s", node.getId().trim(), linkedModule));
 	}
 
