@@ -13,11 +13,6 @@
 	<description>An other bad mock with dependencies only in this module, so it breaks maven resolution by default...</description>
 
 	<dependencies>
-		<dependency>
-			<groupId>${project.groupId}</groupId>
-			<artifactId>module-1</artifactId>
-			<version>${project.version}</version>
-		</dependency>
 		<!-- external dependencies that are only in optional module and not in mandatory modules. -->
 		<dependency>
 			<!-- pour fournir un mécanisme de validation "haut-niveau" d'un résultat de test. -->
@@ -32,4 +27,27 @@
 			<version>4.4.3</version>
 		</dependency> <!-- wiremock-spring-boot -->
 	</dependencies>
+
+	<profiles>
+		<profile>
+			<id>dev</id>
+			<dependencies>
+				<dependency>
+					<groupId>${project.groupId}</groupId>
+					<artifactId>module-1</artifactId>
+					<version>${project.version}</version>
+				</dependency>
+			</dependencies>
+		</profile>
+		<profile>
+			<id>dev-completly-optional</id>
+			<dependencies>
+				<dependency>
+					<groupId>${project.groupId}</groupId>
+					<artifactId>module-1</artifactId>
+					<version>${project.version}</version>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
 </project>

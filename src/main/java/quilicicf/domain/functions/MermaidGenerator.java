@@ -1,6 +1,7 @@
 package quilicicf.domain.functions;
 
 import quilicicf.domain.data.Graph;
+import quilicicf.domain.data.Link;
 import quilicicf.domain.data.Node;
 
 import java.util.Comparator;
@@ -32,9 +33,10 @@ public final class MermaidGenerator {
 
 	public static String toMermaid (final Graph graph, final boolean shouldColorLinks) {
 		final List<Node> allNodes = gatherAllNodes(graph);
-		final List<String> allLinks = allNodes.stream()
-			.flatMap(MermaidGenerator::generateLinks)
-			.toList();
+		final List<String> allLinks = Stream.concat(
+			allNodes.stream().flatMap(MermaidGenerator::generateLinks),
+			allNodes.stream().flatMap(MermaidGenerator::generateDashedLinks)
+		).toList();
 		final Stream<String> colorization = shouldColorLinks
 			? gatherColorization(allLinks.size())
 			: Stream.of();
@@ -94,10 +96,19 @@ public final class MermaidGenerator {
 	}
 
 	private static Stream<String> generateLinks (final Node node) {
-		return node.getLinkedModules()
+		return node.getLinks()
 			.stream()
+			.filter((link) -> !link.isDashed())
 			.sorted()
-			.map((linkedModule) -> format("  %s --> %s", node.getId().trim(), linkedModule));
+			.map((link) -> format("  %s --> %s", node.getId().trim(), link.target()));
+	}
+
+	private static Stream<String> generateDashedLinks (final Node node) {
+		return node.getLinks()
+			.stream()
+			.filter(Link::isDashed)
+			.sorted()
+			.map((link) -> format("  %s -.->|\"%s\"| %s", node.getId().trim(), link.label(), link.target()));
 	}
 
 	private static Stream<String> gatherColorization (final int linksNumber) {

@@ -4,6 +4,7 @@
 
 <!-- TOC START -->
 
+* [Unreleased](#unreleased)
 * [1.2.0](#120)
 * [1.1.0](#110)
 * [~~1.0.2~~](#102)
@@ -11,6 +12,11 @@
 * [1.0.0](#100)
 
 <!-- TOC END -->
+
+## Unreleased
+
+* __Improvements__
+  * Dependencies only activated by profiles are always displayed, dashed and labelled with their profiles
 
 ## 1.2.0
 
