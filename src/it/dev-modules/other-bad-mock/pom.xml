@@ -18,21 +18,6 @@
 			<artifactId>module-1</artifactId>
 			<version>${project.version}</version>
 		</dependency>
-		<dependency>
-			<groupId>${project.groupId}</groupId>
-			<artifactId>module-2</artifactId>
-			<version>${project.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>${project.groupId}</groupId>
-			<artifactId>module-3</artifactId>
-			<version>${project.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>${project.groupId}</groupId>
-			<artifactId>module-4</artifactId>
-			<version>${project.version}</version>
-		</dependency>
 		<!-- external dependencies that are only in optional module and not in mandatory modules. -->
 		<dependency>
 			<!-- pour fournir un mécanisme de validation "haut-niveau" d'un résultat de test. -->
