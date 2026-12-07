@@ -4,7 +4,8 @@
 
 <!-- TOC START -->
 
-* [1.3.0](#130)
+* [1.3.1](#131)
+* [~~1.3.0~~](#130)
 * [1.2.0](#120)
 * [1.1.0](#110)
 * [~~1.0.2~~](#102)
@@ -13,7 +14,16 @@
 
 <!-- TOC END -->
 
-## 1.3.0
+## 1.3.1
+
+* __Improvements__
+  * Document release process
+* __Bug__
+  * Fix release
+
+## ~~1.3.0~~
+
+> Broken version
 
 * __Improvements__
   * Profile-gated modules now appear only once
